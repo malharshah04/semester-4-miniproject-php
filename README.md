@@ -137,6 +137,8 @@ If you put it online, use HTTPS and a database user with its own password.
 
 ## Credits
 
+**Designed and built by [Malhar Shah](https://github.com/malharshah04).**
+
 Fonts: [Krona One](https://fonts.google.com/specimen/Krona+One) and [Outfit](https://github.com/Outfitio/Outfit-Fonts), under the SIL Open Font License. An earlier version, still in this repository's history, was based on the MIT-licensed car rental project by Varshith V Hegde. This version is written from scratch.
 
 ---
