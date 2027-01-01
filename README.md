@@ -39,6 +39,12 @@ flowchart TD
 
 None to install. It uses PHP 8.2 or newer with `mysqli`, and MySQL or MariaDB. [XAMPP](https://www.apachefriends.org) has all of it. The fonts, Krona One and Outfit, are in `assets/fonts/`.
 
+## Before you run it
+
+- **Import the database.** Load `database/carproject.sql` into a database called `carproject`. Do it again if you used an older version, because the tables are new.
+- **Make the first admin.** Open `setup.php` straight after the import. It closes itself once an admin exists.
+- **Old accounts don't carry over.** Customers sign up again.
+
 ## Start the project
 
 1. Install XAMPP and start **Apache** and **MySQL**.
