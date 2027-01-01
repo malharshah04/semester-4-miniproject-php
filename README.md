@@ -1,191 +1,143 @@
-# Car Rental Website
+# Car Tower: Car Rental Website in PHP
 
-A car rental website in PHP and MySQL. Customers sign up, pick a car, book it and go through a demo payment. Admins manage cars, users and bookings.
+A car rental website with PHP and MySQL. The cars live in a parking tower. Tap one and the lift fetches it, brings it down and drives it out to you. Then drag across the days you want and book.
+
+## Features
+
+**For customers**
+
+- A working tower: every car in the database gets its own bay
+- A calendar that crosses out days that are already booked
+- Pay by turning the key. It is a demo, so no card is asked for and no money moves
+- Your trips, where each car drives along from Held to Paid, Ready and Returned
+- Feedback to the desk
+
+**For the desk (admin)**
+
+- A three-week board with every booking on it: approve, take the car back or cancel
+- Add a car by choosing its shape and paint, and see it drawn as you go
+- Customers and their feedback
 
 ## How it works
 
 ```mermaid
 flowchart TD
-    U[Customer] --> R[Register or log in]
-    R --> C[See the cars]
-    C --> B[Book a car]
-    B --> P[Demo payment]
-    P --> S[Check booking status]
-    A[Admin] --> L[Admin login]
-    L --> V[Add or remove cars]
-    L --> K[Approve bookings and returns]
-    L --> F[Read feedback]
-    R --> DB[(MySQL: carproject)]
-    B --> DB
-    P --> DB
-    V --> DB
-    K --> DB
+    V[Visitor taps a car] --> D[Drags across free days]
+    D --> L{Logged in?}
+    L -- No --> S[Log in or sign up]
+    S --> B
+    L -- Yes --> B[book.php: pickup and destination]
+    B --> C{Still free?}
+    C -- No --> V
+    C -- Yes --> P[pay.php: turn the key]
+    P --> W[Waiting for the desk]
+    W --> A[Admin approves]
+    A --> R[Car comes back: returned]
 ```
 
 ## Libraries
 
-- PHP with the `mysqli` extension, which comes with XAMPP
-- Bootstrap, included in the `feedback/css` folder
-
-There is nothing to install with a package manager.
+None to install. It uses PHP 8.2 or newer with `mysqli`, and MySQL or MariaDB. [XAMPP](https://www.apachefriends.org) has all of it. The fonts, Krona One and Outfit, are in `assets/fonts/`.
 
 ## Start the project
 
-1. Install [XAMPP](https://www.apachefriends.org) and start **Apache** and **MySQL**.
+1. Install XAMPP and start **Apache** and **MySQL**.
 2. Put the code in XAMPP's `htdocs` folder:
 
    ```bash
    cd C:\xampp\htdocs
    git clone https://github.com/malharshah04/car-rental-website-php.git
-   cd car-rental-website-php
    ```
 
 3. Create the database:
    1. Open http://localhost/phpmyadmin.
    2. Select **New**, enter the name `carproject` and press **Create**.
    3. Open **Import**, choose `database/carproject.sql` and run it.
-4. Open http://localhost/car-rental-website-php.
+4. Open http://localhost/car-rental-website-php/setup.php and create your admin account. Do this straight away. The page closes itself after the first admin.
+5. Open http://localhost/car-rental-website-php.
 
-If your MySQL login isn't `root` with no password, change it in `connection.php`.
+There are no ready-made passwords. Customers make their own account with **Sign up**.
 
-| Login | ID | Password |
-| :-- | :-- | :-- |
-| Customer | `demo@example.com` | `demo1234` |
-| Admin | `ADMIN` | `ADMIN` |
+If you used an older version of this project, create the database again, because the tables are new.
+
+## What to put where
+
+| To do this | Change this |
+| :-- | :-- |
+| Use another database login | Copy `app/config.example.php` to `app/config.php` and change the four values |
+| Create or reset the tables | `database/carproject.sql` |
+| Change the sample cars | The last lines of `database/carproject.sql`, or the **Cars** page of the desk |
+| Change how far ahead, or how long, people can book | `DAYS_SHOWN` and `LONGEST` in `app/start.php` |
+| Draw a new car shape | `assets/cars.js` |
+| Change colours | The `:root` line in `assets/style.css` |
+
+`app/config.php` is in `.gitignore`, so your password is never uploaded. Without that file, the site uses XAMPP's defaults: `localhost`, `root`, no password, `carproject`.
 
 ## Database
 
 ```mermaid
 erDiagram
-    USERS ||--o{ BOOKING : makes
-    CARS ||--o{ BOOKING : "is booked in"
-    BOOKING ||--o| PAYMENT : "paid by"
+    USERS ||--o{ BOOKINGS : makes
+    CARS ||--o{ BOOKINGS : "is booked in"
+    BOOKINGS ||--o| PAYMENTS : "paid by"
     USERS ||--o{ FEEDBACK : writes
     USERS {
-        varchar EMAIL PK
-        varchar FNAME
-        varchar LNAME
-        varchar LIC_NUM
-        bigint PHONE_NUMBER
+        int id PK
+        varchar name
+        varchar email
+        varchar phone
+        varchar licence
+        varchar password_hash
+        tinyint is_admin
     }
     CARS {
-        int CAR_ID PK
-        varchar CAR_NAME
-        varchar FUEL_TYPE
-        int CAPACITY
-        int PRICE
-        varchar AVAILABLE
+        int id PK
+        varchar name
+        enum body
+        char colour
+        enum fuel
+        enum gears
+        tinyint seats
+        int price
+        tinyint active
     }
-    BOOKING {
-        int BOOK_ID PK
-        int CAR_ID
-        varchar EMAIL
-        date BOOK_DATE
-        int DURATION
-        varchar BOOK_STATUS
+    BOOKINGS {
+        int id PK
+        int car_id FK
+        int user_id FK
+        date start_date
+        date end_date
+        varchar pickup
+        varchar destination
+        int total
+        enum status
     }
-    PAYMENT {
-        int PAY_ID PK
-        int BOOK_ID
-        int PRICE
+    PAYMENTS {
+        int booking_id PK
+        int amount
+        timestamp paid_at
     }
     FEEDBACK {
-        int FED_ID PK
-        varchar EMAIL
-        text COMMENT
+        int id PK
+        int user_id FK
+        varchar comment
     }
 ```
 
-This is a learning project. The payment page saves what you type, so never enter a real card. Don't put the site online without stronger security.
+A small table called `login_attempts` slows down password guessing. The full schema is in [`database/carproject.sql`](database/carproject.sql).
 
-### Where each value goes
+## Safety
 
-The database login is on one line of `connection.php`:
+- Passwords are stored as hashes, and six wrong tries lock that login for 15 minutes.
+- Every query sends its values separately from the SQL, and every form carries a secret token.
+- The price is worked out on the server, and a car's row is locked while its dates are checked, so nobody can book the same day twice.
+- No card details are asked for or stored.
 
-```php
-$con = mysqli_connect('localhost','root','','carproject');
-```
-
-The four values are the server, the MySQL user, the MySQL password and the database name. The defaults work with a new XAMPP install.
-
-### Full schema
-
-These are all the tables. You don't need to paste this anywhere, because `database/carproject.sql` creates them for you.
-
-<details>
-<summary>Show the SQL</summary>
-
-```sql
-CREATE TABLE `admin` (
-  `ADMIN_ID` varchar(255) NOT NULL,
-  `ADMIN_PASSWORD` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE `booking` (
-  `BOOK_ID` int(11) NOT NULL,
-  `CAR_ID` int(11) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `BOOK_PLACE` varchar(255) NOT NULL,
-  `BOOK_DATE` date NOT NULL,
-  `DURATION` int(11) NOT NULL,
-  `PHONE_NUMBER` bigint(20) NOT NULL,
-  `DESTINATION` varchar(255) NOT NULL,
-  `RETURN_DATE` date NOT NULL,
-  `PRICE` int(11) NOT NULL,
-  `BOOK_STATUS` varchar(255) NOT NULL DEFAULT 'UNDER PROCESSING'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE `cars` (
-  `CAR_ID` int(11) NOT NULL,
-  `CAR_NAME` varchar(255) NOT NULL,
-  `FUEL_TYPE` varchar(255) NOT NULL,
-  `CAPACITY` int(11) NOT NULL,
-  `PRICE` int(11) NOT NULL,
-  `CAR_IMG` varchar(255) NOT NULL,
-  `AVAILABLE` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE `feedback` (
-  `FED_ID` int(11) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `COMMENT` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE `payment` (
-  `PAY_ID` int(11) NOT NULL,
-  `BOOK_ID` int(11) NOT NULL,
-  `CARD_NO` varchar(255) NOT NULL,
-  `EXP_DATE` varchar(255) NOT NULL,
-  `CVV` int(11) NOT NULL,
-  `PRICE` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE `users` (
-  `FNAME` varchar(255) NOT NULL,
-  `LNAME` varchar(255) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `LIC_NUM` varchar(255) NOT NULL,
-  `PHONE_NUMBER` bigint(11) NOT NULL,
-  `PASSWORD` varchar(255) NOT NULL,
-  `GENDER` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-ALTER TABLE `booking`
-  ADD CONSTRAINT `booking_ibfk_1` FOREIGN KEY (`CAR_ID`) REFERENCES `cars` (`CAR_ID`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `booking_ibfk_2` FOREIGN KEY (`EMAIL`) REFERENCES `users` (`EMAIL`) ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE `feedback`
-  ADD CONSTRAINT `TEST` FOREIGN KEY (`EMAIL`) REFERENCES `users` (`EMAIL`) ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE `payment`
-  ADD CONSTRAINT `payment_ibfk_1` FOREIGN KEY (`BOOK_ID`) REFERENCES `booking` (`BOOK_ID`) ON DELETE CASCADE ON UPDATE CASCADE;
-```
-
-</details>
+If you put it online, use HTTPS and a database user with its own password.
 
 ## Credits
 
-Based on the car rental project by Varshith V Hegde, used under the MIT License, see `LICENSE`.
+Fonts: [Krona One](https://fonts.google.com/specimen/Krona+One) and [Outfit](https://github.com/Outfitio/Outfit-Fonts), under the SIL Open Font License. An earlier version, still in this repository's history, was based on the MIT-licensed car rental project by Varshith V Hegde. This version is written from scratch.
 
 ---
 

@@ -1,251 +1,75 @@
--- phpMyAdmin SQL Dump
--- version 5.1.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Generation Time: Aug 13, 2022 at 08:41 PM
--- Server version: 10.4.22-MariaDB
--- PHP Version: 8.0.13
+-- Creates every table and ten sample cars. Import this into an empty database called carproject.
+SET NAMES utf8mb4;
 
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
-
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-
---
--- Database: `carproject`
---
-
--- --------------------------------------------------------
-
---
--- Table structure for table `admin`
---
-
-CREATE TABLE `admin` (
-  `ADMIN_ID` varchar(255) NOT NULL,
-  `ADMIN_PASSWORD` varchar(255) NOT NULL
+CREATE TABLE users (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name          VARCHAR(80)  NOT NULL,
+  email         VARCHAR(190) NOT NULL UNIQUE,
+  phone         VARCHAR(16)  NOT NULL,
+  licence       VARCHAR(20)  NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  is_admin      TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data for table `admin`
---
-
-INSERT INTO `admin` (`ADMIN_ID`, `ADMIN_PASSWORD`) VALUES
-('ADMIN', 'ADMIN');
-
--- --------------------------------------------------------
-
---
--- Table structure for table `booking`
---
-
-CREATE TABLE `booking` (
-  `BOOK_ID` int(11) NOT NULL,
-  `CAR_ID` int(11) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `BOOK_PLACE` varchar(255) NOT NULL,
-  `BOOK_DATE` date NOT NULL,
-  `DURATION` int(11) NOT NULL,
-  `PHONE_NUMBER` bigint(20) NOT NULL,
-  `DESTINATION` varchar(255) NOT NULL,
-  `RETURN_DATE` date NOT NULL,
-  `PRICE` int(11) NOT NULL,
-  `BOOK_STATUS` varchar(255) NOT NULL DEFAULT 'UNDER PROCESSING'
+CREATE TABLE cars (
+  id      INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name    VARCHAR(40)  NOT NULL,
+  body    ENUM('hatch','sedan','suv','jeep','van','sport') NOT NULL,
+  colour  CHAR(7)      NOT NULL,
+  fuel    ENUM('Petrol','Diesel','CNG','Electric') NOT NULL,
+  gears   ENUM('Manual','Automatic') NOT NULL,
+  seats   TINYINT UNSIGNED NOT NULL,
+  price   INT UNSIGNED NOT NULL COMMENT 'rupees a day',
+  active  TINYINT(1)   NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data for table `booking`
---
-
-
--- --------------------------------------------------------
-
---
--- Table structure for table `cars`
---
-
-CREATE TABLE `cars` (
-  `CAR_ID` int(11) NOT NULL,
-  `CAR_NAME` varchar(255) NOT NULL,
-  `FUEL_TYPE` varchar(255) NOT NULL,
-  `CAPACITY` int(11) NOT NULL,
-  `PRICE` int(11) NOT NULL,
-  `CAR_IMG` varchar(255) NOT NULL,
-  `AVAILABLE` varchar(255) NOT NULL
+CREATE TABLE bookings (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  car_id      INT UNSIGNED NOT NULL,
+  user_id     INT UNSIGNED NOT NULL,
+  start_date  DATE NOT NULL,
+  end_date    DATE NOT NULL,
+  pickup      VARCHAR(120) NOT NULL,
+  destination VARCHAR(120) NOT NULL,
+  total       INT UNSIGNED NOT NULL,
+  status      ENUM('unpaid','waiting','approved','returned','cancelled') NOT NULL DEFAULT 'unpaid',
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY car_dates (car_id, start_date, end_date),
+  CONSTRAINT booking_car  FOREIGN KEY (car_id)  REFERENCES cars (id)  ON DELETE CASCADE,
+  CONSTRAINT booking_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data for table `cars`
---
-
-INSERT INTO `cars` (`CAR_ID`, `CAR_NAME`, `FUEL_TYPE`, `CAPACITY`, `PRICE`, `CAR_IMG`, `AVAILABLE`) VALUES
-(1, 'FERRAI', 'PETROL', 5, 5000, 'ferrari.jpg', 'Y'),
-(2, 'LAMBORGINI', 'DEISEL', 6, 7000, 'lamborghini.webp', 'Y'),
-(3, 'PORSCHE', 'GAS', 4, 3000, 'porsche.jpg', 'Y'),
-(20, 'SWIFT', 'DEISEL', 22, 1000, 'IMG-6239c94ea8a4a0.51789849.jpg', 'Y');
-
--- --------------------------------------------------------
-
---
--- Table structure for table `feedback`
---
-
-CREATE TABLE `feedback` (
-  `FED_ID` int(11) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `COMMENT` text NOT NULL
+CREATE TABLE payments (
+  booking_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  amount     INT UNSIGNED NOT NULL,
+  paid_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT payment_booking FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data for table `feedback`
---
-
-
--- --------------------------------------------------------
-
---
--- Table structure for table `payment`
---
-
-CREATE TABLE `payment` (
-  `PAY_ID` int(11) NOT NULL,
-  `BOOK_ID` int(11) NOT NULL,
-  `CARD_NO` varchar(255) NOT NULL,
-  `EXP_DATE` varchar(255) NOT NULL,
-  `CVV` int(11) NOT NULL,
-  `PRICE` int(11) NOT NULL
+CREATE TABLE feedback (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT UNSIGNED NOT NULL,
+  comment    VARCHAR(1000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT feedback_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data for table `payment`
---
-
-
--- --------------------------------------------------------
-
---
--- Table structure for table `users`
---
-
-CREATE TABLE `users` (
-  `FNAME` varchar(255) NOT NULL,
-  `LNAME` varchar(255) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `LIC_NUM` varchar(255) NOT NULL,
-  `PHONE_NUMBER` bigint(11) NOT NULL,
-  `PASSWORD` varchar(255) NOT NULL,
-  `GENDER` varchar(255) NOT NULL
+-- Slows down anyone guessing passwords.
+CREATE TABLE login_attempts (
+  who CHAR(64) NOT NULL,
+  at  INT UNSIGNED NOT NULL,
+  KEY who_at (who, at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data for table `users`
---
-
-INSERT INTO `users` (`FNAME`, `LNAME`, `EMAIL`, `LIC_NUM`, `PHONE_NUMBER`, `PASSWORD`, `GENDER`) VALUES
-('Demo', 'User', 'demo@example.com', 'DEMO123', 9000000000, '6e9bece1914809fb8493146417e722f6', 'male');
-
---
--- Indexes for dumped tables
---
-
---
--- Indexes for table `admin`
---
-ALTER TABLE `admin`
-  ADD PRIMARY KEY (`ADMIN_ID`);
-
---
--- Indexes for table `booking`
---
-ALTER TABLE `booking`
-  ADD PRIMARY KEY (`BOOK_ID`),
-  ADD KEY `CAR_ID` (`CAR_ID`),
-  ADD KEY `EMAIL` (`EMAIL`);
-
---
--- Indexes for table `cars`
---
-ALTER TABLE `cars`
-  ADD PRIMARY KEY (`CAR_ID`);
-
---
--- Indexes for table `feedback`
---
-ALTER TABLE `feedback`
-  ADD PRIMARY KEY (`FED_ID`),
-  ADD KEY `TEST` (`EMAIL`);
-
---
--- Indexes for table `payment`
---
-ALTER TABLE `payment`
-  ADD PRIMARY KEY (`PAY_ID`),
-  ADD UNIQUE KEY `BOOK_ID` (`BOOK_ID`);
-
---
--- Indexes for table `users`
---
-ALTER TABLE `users`
-  ADD PRIMARY KEY (`EMAIL`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `booking`
---
-ALTER TABLE `booking`
-  MODIFY `BOOK_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=71;
-
---
--- AUTO_INCREMENT for table `cars`
---
-ALTER TABLE `cars`
-  MODIFY `CAR_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
-
---
--- AUTO_INCREMENT for table `feedback`
---
-ALTER TABLE `feedback`
-  MODIFY `FED_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
-
---
--- AUTO_INCREMENT for table `payment`
---
-ALTER TABLE `payment`
-  MODIFY `PAY_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
-
---
--- Constraints for dumped tables
---
-
---
--- Constraints for table `booking`
---
-ALTER TABLE `booking`
-  ADD CONSTRAINT `booking_ibfk_1` FOREIGN KEY (`CAR_ID`) REFERENCES `cars` (`CAR_ID`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `booking_ibfk_2` FOREIGN KEY (`EMAIL`) REFERENCES `users` (`EMAIL`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Constraints for table `feedback`
---
-ALTER TABLE `feedback`
-  ADD CONSTRAINT `TEST` FOREIGN KEY (`EMAIL`) REFERENCES `users` (`EMAIL`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Constraints for table `payment`
---
-ALTER TABLE `payment`
-  ADD CONSTRAINT `payment_ibfk_1` FOREIGN KEY (`BOOK_ID`) REFERENCES `booking` (`BOOK_ID`) ON DELETE CASCADE ON UPDATE CASCADE;
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+INSERT INTO cars (name, body, colour, fuel, gears, seats, price) VALUES
+('Swift',       'hatch', '#e8354a', 'Petrol',   'Manual',    5, 1000),
+('City',        'sedan', '#f4f1ea', 'Petrol',   'Automatic', 5, 1800),
+('Creta',       'suv',   '#2f6fdb', 'Diesel',   'Automatic', 5, 2400),
+('Thar',        'jeep',  '#2c7a52', 'Diesel',   'Manual',    4, 3200),
+('Innova',      'van',   '#c9ced6', 'Diesel',   'Manual',    7, 2900),
+('Nexon EV',    'suv',   '#16b0a4', 'Electric', 'Automatic', 5, 2200),
+('Baleno',      'hatch', '#ffc928', 'CNG',      'Manual',    5, 1100),
+('Porsche',     'sport', '#8d6be8', 'Petrol',   'Automatic', 2, 12000),
+('Ferrari',     'sport', '#d81e2c', 'Petrol',   'Automatic', 2, 18000),
+('Lamborghini', 'sport', '#9fd52b', 'Petrol',   'Automatic', 2, 20000);

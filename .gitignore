@@ -1,10 +1,4 @@
-# Car photos added through the admin page
-images/IMG-*
-!images/IMG-6239c94ea8a4a0.51789849.jpg
-
-.env
-*.log
-.vscode/
-.idea/
+app/config.php
 .DS_Store
 Thumbs.db
+*.log
