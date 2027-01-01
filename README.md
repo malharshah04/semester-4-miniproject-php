@@ -98,6 +98,91 @@ erDiagram
 
 This is a learning project. The payment page saves what you type, so never enter a real card. Don't put the site online without stronger security.
 
+### Where each value goes
+
+The database login is on one line of `connection.php`:
+
+```php
+$con = mysqli_connect('localhost','root','','carproject');
+```
+
+The four values are the server, the MySQL user, the MySQL password and the database name. The defaults work with a new XAMPP install.
+
+### Full schema
+
+These are all the tables. You don't need to paste this anywhere, because `database/carproject.sql` creates them for you.
+
+<details>
+<summary>Show the SQL</summary>
+
+```sql
+CREATE TABLE `admin` (
+  `ADMIN_ID` varchar(255) NOT NULL,
+  `ADMIN_PASSWORD` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `booking` (
+  `BOOK_ID` int(11) NOT NULL,
+  `CAR_ID` int(11) NOT NULL,
+  `EMAIL` varchar(255) NOT NULL,
+  `BOOK_PLACE` varchar(255) NOT NULL,
+  `BOOK_DATE` date NOT NULL,
+  `DURATION` int(11) NOT NULL,
+  `PHONE_NUMBER` bigint(20) NOT NULL,
+  `DESTINATION` varchar(255) NOT NULL,
+  `RETURN_DATE` date NOT NULL,
+  `PRICE` int(11) NOT NULL,
+  `BOOK_STATUS` varchar(255) NOT NULL DEFAULT 'UNDER PROCESSING'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `cars` (
+  `CAR_ID` int(11) NOT NULL,
+  `CAR_NAME` varchar(255) NOT NULL,
+  `FUEL_TYPE` varchar(255) NOT NULL,
+  `CAPACITY` int(11) NOT NULL,
+  `PRICE` int(11) NOT NULL,
+  `CAR_IMG` varchar(255) NOT NULL,
+  `AVAILABLE` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `feedback` (
+  `FED_ID` int(11) NOT NULL,
+  `EMAIL` varchar(255) NOT NULL,
+  `COMMENT` text NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `payment` (
+  `PAY_ID` int(11) NOT NULL,
+  `BOOK_ID` int(11) NOT NULL,
+  `CARD_NO` varchar(255) NOT NULL,
+  `EXP_DATE` varchar(255) NOT NULL,
+  `CVV` int(11) NOT NULL,
+  `PRICE` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `users` (
+  `FNAME` varchar(255) NOT NULL,
+  `LNAME` varchar(255) NOT NULL,
+  `EMAIL` varchar(255) NOT NULL,
+  `LIC_NUM` varchar(255) NOT NULL,
+  `PHONE_NUMBER` bigint(11) NOT NULL,
+  `PASSWORD` varchar(255) NOT NULL,
+  `GENDER` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `booking`
+  ADD CONSTRAINT `booking_ibfk_1` FOREIGN KEY (`CAR_ID`) REFERENCES `cars` (`CAR_ID`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `booking_ibfk_2` FOREIGN KEY (`EMAIL`) REFERENCES `users` (`EMAIL`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `feedback`
+  ADD CONSTRAINT `TEST` FOREIGN KEY (`EMAIL`) REFERENCES `users` (`EMAIL`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `payment`
+  ADD CONSTRAINT `payment_ibfk_1` FOREIGN KEY (`BOOK_ID`) REFERENCES `booking` (`BOOK_ID`) ON DELETE CASCADE ON UPDATE CASCADE;
+```
+
+</details>
+
 ## Credits
 
 Based on the car rental project by Varshith V Hegde, used under the MIT License, see `LICENSE`.
