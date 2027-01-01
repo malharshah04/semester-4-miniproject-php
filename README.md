@@ -36,15 +36,15 @@ There is nothing to install with a package manager.
 
    ```bash
    cd C:\xampp\htdocs
-   git clone https://github.com/malharshah04/semester-4-miniproject-php.git
-   cd semester-4-miniproject-php
+   git clone https://github.com/malharshah04/car-rental-website-php.git
+   cd car-rental-website-php
    ```
 
 3. Create the database:
    1. Open http://localhost/phpmyadmin.
    2. Select **New**, enter the name `carproject` and press **Create**.
    3. Open **Import**, choose `database/carproject.sql` and run it.
-4. Open http://localhost/semester-4-miniproject-php.
+4. Open http://localhost/car-rental-website-php.
 
 If your MySQL login isn't `root` with no password, change it in `connection.php`.
 
